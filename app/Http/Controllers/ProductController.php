@@ -2,78 +2,117 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Product;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Category;
+use App\Models\Product;
+use App\Models\SalesItems;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
-    //Listagem de produtos
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::all();
-        return view('products.index', compact('products'));
+        $products = Product::with('category')->orderBy('name')->get();
+
+        return $request->is('api/*')
+            ? ProductResource::collection($products)
+            : view('products.index', compact('products'));
     }
 
-    //Criação de produto
     public function store(StoreProductRequest $request)
     {
-       $validatedData = $request->validated();
-       
-        if($request->hasFile('image')){
-            $validatedData['image'] = $request->file('image')->store('products', 'public');
-        }
+        $product = new Product;
 
-        Product::create($validatedData);
+        $this->save($product, $request->validated());
 
-       return redirect()->route('products.index')->with('success', 'Produto criado com sucesso!');
+        return $request->is('api/*')
+            ? (new ProductResource($product))->response()->setStatusCode(201)
+            : redirect()->route('products.index')->with('success', 'Produto criado com sucesso!');
     }
 
-    //Buscar produto específico
     public function show(Product $product)
     {
-       return new ProductResource($product);
+        return new ProductResource($product);
     }
 
-    //Atualizar produto
     public function update(UpdateProductRequest $request, Product $product)
     {
-        $validatedData = $request->validated();
-        $product->update($validatedData);
-        return redirect()->route('products.index')->with('success', 'Produto atualizado com sucesso!');
+        $image = $product->image;
+        $this->save($product, $request->validated());
 
-        if($request->hasFile('image')) {
-            $validatedData['image'] = $request->file('image')->store('products', 'public');
+        if ($image && $image !== $product->image) {
+            Storage::disk('public')->delete($image);
         }
+
+        return $request->expectsJson() || $request->is('api/*')
+            ? new ProductResource($product)
+            : redirect()->route('products.index')->with('success', 'Produto atualizado com sucesso!');
     }
 
-    //Excluir produto
     public function destroy(Product $product)
     {
+        abort_if(
+            $product->stock()->exists() || SalesItems::where('product_id', $product->id)->exists(),
+            409,
+            'O produto tem vendas ou movimentos registrados.',
+        );
+
         $product->delete();
-        return response()->json(['message' => 'Produto removido com sucesso!']);
+
+        if ($product->image) {
+            Storage::disk('public')->delete($product->image);
+        }
+
+        return response()->noContent();
     }
 
     public function lowStock()
     {
-        $products = Product::with('category')->whereColumn('quantity', '<=', 'minimum_stock')->get();
-        return response()->json($products);
-
+        return ProductResource::collection(Product::whereColumn('quantity', '<=', 'minimum_stock')->get());
     }
 
     public function create()
     {
-        $categories = Category::all();
+        $categories = Category::orderBy('name')->get();
+
         return view('products.create', compact('categories'));
     }
-    
-public function edit(Product $product)
+
+    public function image(string $filename)
     {
-        $categories = Category::all();
-        return view('products.edit', compact('product', 'categories'));
+        $disk = Storage::disk('public');
+        $path = 'products/'.$filename;
+
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->response($path, headers: ['X-Content-Type-Options' => 'nosniff']);
     }
 
+    private function save(Product $product, array $data): void
+    {
+        $upload = $data['image'] ?? null;
+        unset($data['image']);
+
+        if ($upload) {
+            $path = $upload->store('products', 'public');
+            if ($path === false) {
+                throw ValidationException::withMessages(['image' => 'Não foi possível salvar a imagem.']);
+            }
+            $data['image'] = $path;
+        }
+
+        try {
+            $product->fill($data)->save();
+        } catch (\Throwable $exception) {
+            if ($upload) {
+                Storage::disk('public')->delete($data['image']);
+            }
+
+            throw $exception;
+        }
+    }
 }

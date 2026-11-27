@@ -1,38 +1,46 @@
 @extends('layouts.app')
 
-@section('title', 'Usuários')
+@section('title', 'Novo usuário')
 
 @section('content')
+    <section class="panel max-w-xl">
+        <form method="POST" action="{{ route('users.store') }}" class="space-y-5" id="createUserForm">
+            @csrf
 
-    <div class="panel">
-        <div>
-            <form method="POST" action="{{ route('users.store') }}" class="space-y-5">
-                @csrf
+            <div>
+                <label class="block text-sm font-medium" for="role">Perfil</label>
+                <select class="w-full rounded-xl border border-slate-200 px-4 py-3" name="role" id="role">
+                    <option value="employee" @selected(old('role') !== 'admin')>Funcionário</option>
+                    <option value="admin" @selected(old('role') === 'admin')>Administrador</option>
+                </select>
+                @error('role') <p role="alert" class="text-red-700">{{ $message }}</p> @enderror
+            </div>
 
-                <div>
-                    <label for="name" class="mb-2 block text-sm font-medium text-slate-700">Nome</label>
-                    <input type="text" name="name" id="name" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100 @error('name') border-red-400 focus:border-red-400 focus:ring-red-100 @enderror">
-                </div>
-                <div>
-                    <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
-                    <input type="email" name="email" id="email" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100 @error('email') border-red-400 focus:border-red-400 focus:ring-red-100 @enderror">
-                </div>
-                <div>
-                    <label for="password" class="block text-sm font-medium text-gray-700">Senha</label>
-                    <input type="password" name="password" minlength="8" id="password" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100 @error('name') border-red-400 focus:border-red-400 focus:ring-red-100 @enderror">
-                </div>
-                <div>
-                    <select name="role" id="role" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100 @error('name') border-red-400 focus:border-red-400 focus:ring-red-100 @enderror">
-                        <option value="">Selecione uma função</option>
-                        <option value="admin">Administrador</option>
-                        <option value="user">Usuário</option>
-                    </select>
-                </div>
-                <div>
-                    <button type="submit" class="button">Criar Usuário</button>
-                </div>
-            </form>
-        </div>
-    </div>
+            <div>
+                <label class="block text-sm font-medium" for="name">Nome</label>
+                <input class="w-full rounded-xl border border-slate-200 px-4 py-3" id="name" name="name" value="{{ old('name') }}" maxlength="255" required>
+                @error('name') <p role="alert" class="text-red-700">{{ $message }}</p> @enderror
+            </div>
 
+            <div data-user-field="username">
+                <label class="block text-sm font-medium" for="username">Nome de usuário</label>
+                <input class="w-full rounded-xl border border-slate-200 px-4 py-3" id="username" name="username" value="{{ old('username') }}" minlength="3" maxlength="50" autocapitalize="none">
+                @error('username') <p role="alert" class="text-red-700">{{ $message }}</p> @enderror
+            </div>
+
+            <div data-user-field="email">
+                <label class="block text-sm font-medium" for="email">E-mail</label>
+                <input class="w-full rounded-xl border border-slate-200 px-4 py-3" type="email" id="email" name="email" value="{{ old('email') }}" maxlength="255">
+                @error('email') <p role="alert" class="text-red-700">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium" for="password">Senha</label>
+                <input class="w-full rounded-xl border border-slate-200 px-4 py-3" type="password" id="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+                @error('password') <p role="alert" class="text-red-700">{{ $message }}</p> @enderror
+            </div>
+
+            <button type="submit" class="button">Criar usuário</button>
+        </form>
+    </section>
 @endsection

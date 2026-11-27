@@ -8,12 +8,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AdminMiddleware
 {
-    
     public function handle(Request $request, Closure $next): Response
     {
-        if($request->user()->role !== 'admin') {
+        if (! $request->user()->isAdmin()) {
             abort(403, 'Acesso negado. Você não tem permissão para acessar esta página.');
         }
+
         return $next($request);
     }
 }

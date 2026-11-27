@@ -6,10 +6,14 @@
     <section class="panel">
         <div class="panel__header">
             <div>
-                <h2> Categorias</h2>
-                <p> Conteúdo de Cateogorias </p>
+                <h2>Categorias</h2>
+                @if (session('success'))
+                    <p role="status" class="text-green-700">{{ session('success') }}</p>
+                @endif
             </div>
-            <a class="button" href="{{ Route::has('categories.create') ? route('categories.create') : "#" }}">Nova Categoria</a>
+            @if (auth()->user()->isAdmin())
+                <a class="button" href="{{ route('categories.create') }}">Nova categoria</a>
+            @endif
         </div>
     </section>
 
@@ -31,11 +35,11 @@
                 </h3> 
             <div class="productsInStock bottom-0 center-0 absolute">
 
-                @if ($category->products->count() === 1)
+                @if ($category->products_count === 1)
                     <p> <strong> 1 </strong> produto</p>
                 
                 @else
-                    <p><strong> {{ $category->products->count() }} </strong> produtos</p>
+                    <p><strong> {{ $category->products_count }} </strong> produtos</p>
                 @endif
             </div>
         </div>

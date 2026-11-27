@@ -6,8 +6,12 @@
     <section class="panel">
         <div class="panel__header">
             <div>
-                <h2>Usuários Cadastrados </h2>
+                <h2>Usuários cadastrados</h2>
+                @if (session('success'))
+                    <p role="status" class="text-green-700">{{ session('success') }}</p>
+                @endif
             </div>
+        </div>
         
 
     </section>
@@ -58,10 +62,11 @@
     {{-- Formulário --}}
     <form
         id="editUserForm"
-        method="PUT"
+        method="POST"
         class="space-y-5 p-7"
     >
     @csrf
+    @method('PUT')
 
 
         {{-- Nome --}}
@@ -86,7 +91,7 @@
 
 
         {{-- Email --}}
-        <div>
+        <div data-user-field="email">
             <label
                 for="editEmail"
                 class="mb-2 block text-sm font-medium text-slate-700"
@@ -104,6 +109,18 @@
             >
         </div>
 
+
+        <div data-user-field="username">
+            <label for="editUsername" class="mb-2 block text-sm font-medium text-slate-700">Nome de usuário</label>
+            <input id="editUsername" name="username" minlength="3" maxlength="50" autocapitalize="none" class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm">
+        </div>
+
+        <div>
+            <label for="editPassword" class="mb-2 block text-sm font-medium text-slate-700">Nova senha (opcional)</label>
+            <input type="password" id="editPassword" name="password" minlength="8" maxlength="72" autocomplete="new-password" class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm">
+        </div>
+
+        <p data-form-error role="alert" class="hidden text-sm text-red-700"></p>
 
         {{-- Ações --}}
         <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
@@ -135,15 +152,18 @@
         <button
         type="button"
         class="edit-user absolute right-3 top-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/70 bg-white/90 text-slate-500 shadow-md backdrop-blur-sm transition hover:scale-105 hover:bg-black hover:text-white"
-        data-id="{{ $user->id }}"
+        data-action="{{ route('users.update', $user) }}"
+        data-admin="{{ $user->isAdmin() ? 'true' : 'false' }}"
+        data-username="{{ $user->username }}"
         data-name="{{ $user->name }}"
-        data-email="{{ $user->email }}"
+        data-email="{{ $user->isAdmin() ? $user->email : null }}"
         title="Editar usuário"
     >
         ✎
     </button>
             <h3>{{ $user->name }}</h3>
-            <p>{{ $user->email }}</p>
+            <p>{{ $user->isAdmin() ? $user->email : $user->username }}</p>
+            <p class="text-sm text-slate-500">{{ $user->isAdmin() ? 'Administrador' : 'Funcionário' }}</p>
         </div>
     @endforeach
 

@@ -2,13 +2,7 @@
 
 @section('title', 'Vendas')
 
-@php
-    $products = \App\Models\Product::with('category')->get();
-@endphp
-
 @section('content')
-
-@stack('scripts')
 
 <div class="flex min-h-[calc(100vh-80px)]">
 
@@ -20,21 +14,30 @@
                 Nova venda
             </h1>
 
-            <form action="{{ route('sales.index') }}" method="GET" class="mt-4">
-                <div class="flex max-w-xl rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-
-                    <span>🔍</span>
-
-                    <input
-                        type="text"
-                        name="search"
-                        placeholder="Pesquisar produto..."
-                        value="{{ request('search') }}"
-                        class="ml-3 w-full outline-none"
-                    >
-
+            <form id="barcodeForm" class="mt-4 flex max-w-xl items-end gap-2">
+                <div class="grow">
+                    <label for="saleBarcode" class="mb-2 block text-sm font-medium">Código de barras</label>
+                    <input id="saleBarcode" maxlength="64" autocomplete="off" autofocus required
+                        placeholder="Leia ou digite o código e pressione Enter"
+                        class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
                 </div>
+                <button type="submit" class="button">Adicionar</button>
             </form>
+            <p id="barcodeFeedback" aria-live="polite" class="mt-2 min-h-6 text-sm text-slate-600"></p>
+            <label for="saleSearch" class="mb-2 block text-sm font-medium">Pesquisar produto</label>
+            <input id="saleSearch" type="search" autocomplete="off" placeholder="Nome ou código de barras"
+                class="w-full max-w-xl rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+
+            @if (session('success'))
+                <p role="status" class="mt-3 text-green-700">{{ session('success') }}</p>
+            @endif
+            @if ($errors->any())
+                <ul role="alert" class="mt-3 text-red-700">
+                    @foreach ($errors->all() as $message)
+                        <li>{{ $message }}</li>
+                    @endforeach
+                </ul>
+            @endif
         </div>
 
 
@@ -43,13 +46,13 @@
 
     @foreach ($products as $product)
 
-    <div class="@container group relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+    <div data-sale-product class="@container group relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
 
         {{-- Imagem --}}
         <div class="aspect-square overflow-hidden bg-slate-100">
             @if ($product->image)
                 <img
-                    src="{{ asset('storage/' . $product->image) }}"
+                    src="{{ $product->imageUrl() }}"
                     alt="{{ $product->name }}"
                     class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 >
@@ -74,7 +77,7 @@
                 {{ $product->category->name }}
             </p>
 
-            <div class="mt-3 flex flex-col gap-1 @[15rem]:flex-rom @[15rem]:items-center @[15rem]:justify-between">
+            <div class="mt-3 flex flex-col gap-1 @[15rem]:flex-row @[15rem]:items-center @[15rem]:justify-between">
 
                 <span class="whitespace-nowrap text-lg font-bold text-pink-600">
                     R$ {{ number_format($product->price, 2, ',', '.') }}
@@ -91,6 +94,7 @@
                 type="button"
                 class="product-card mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-pink-600 py-3 font-semibold text-white transition hover:bg-pink-700"
                 data-id="{{ $product->id }}"
+                data-barcode="{{ $product->barcode }}"
                 data-name="{{ $product->name }}"
                 data-price="{{ $product->price }}"
                 data-stock="{{ $product->quantity }}"
@@ -158,9 +162,10 @@
 
 <form id="saleForm" method="POST" action="{{ route('sales.store') }}">
     @csrf
+    <div id="saleInputs" data-items="{{ json_encode(old('items', [])) }}"></div>
     <button
         type="submit"
-        id="finishSale"
+        id="finishSale" disabled
         class="mt-5 w-full rounded-xl bg-pink-600 py-4 font-bold transition hover:bg-pink-700"
     >
         Finalizar venda
@@ -175,301 +180,3 @@
 
 
 @endsection
-
-
-@push('scripts')
-
-<script>
-    const cart = [];
-
-    const saleForm = document.getElementById('saleForm');
-
-saleForm.addEventListener('submit', function(event) {
-
-    if (cart.length === 0) {
-        event.preventDefault();
-
-        alert('O carrinho está vazio. Adicione produtos antes de finalizar a venda.');
-
-        return;
-    }
-
-    cart.forEach((item, index) => {
-
-        const productInput = document.createElement('input');
-
-        productInput.type = 'hidden';
-        productInput.name = `items[${index}][product_id]`;
-        productInput.value = item.id;
-
-        const quantityInput = document.createElement('input');
-
-        quantityInput.type = 'hidden';
-        quantityInput.name = `items[${index}][quantity]`;
-        quantityInput.value = item.quantity;
-
-        saleForm.appendChild(productInput);
-        saleForm.appendChild(quantityInput);
-    });
-
-});
-
-
-
-    const productCards = document.querySelectorAll('.product-card');
-    const cartItems = document.getElementById('cartItems');
-    const cartTotal = document.getElementById('cartTotal');
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Clicar em produto
-    |--------------------------------------------------------------------------
-    */
-
-    productCards.forEach(card => {
-
-        card.addEventListener('click', () => {
-
-            const id = Number(card.dataset.id);
-            const name = card.dataset.name;
-            const price = Number(card.dataset.price);
-            const stock = Number(card.dataset.stock);
-
-            const existingProduct = cart.find(item => item.id === id);
-
-
-            if (existingProduct) {
-
-                if (existingProduct.quantity >= stock) {
-                    alert('Quantidade máxima disponível em estoque.');
-                    return;
-                }
-
-                existingProduct.quantity++;
-
-            } else {
-
-                cart.push({
-                    id: id,
-                    name: name,
-                    price: price,
-                    quantity: 1,
-                    stock: stock
-                });
-
-            }
-
-            renderCart();
-
-        });
-
-    });
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Renderizar carrinho
-    |--------------------------------------------------------------------------
-    */
-
-    function renderCart()
-    {
-        cartItems.innerHTML = '';
-
-        let total = 0;
-
-
-        if (cart.length === 0) {
-
-            cartItems.innerHTML = `
-                <div class="flex flex-1 items-center justify-center text-center">
-
-                    <div>
-                        <div class="text-4xl">🛒</div>
-
-                        <p class="mt-3 text-slate-400">
-                            O carrinho está vazio
-                        </p>
-
-                        <p class="text-sm text-slate-500">
-                            Clique em um produto para adicioná-lo
-                        </p>
-                    </div>
-
-                </div>
-            `;
-
-            cartTotal.textContent = 'R$ 0,00';
-
-            return;
-        }
-
-
-        cart.forEach((item, index) => {
-
-            const subtotal = item.price * item.quantity;
-
-            total += subtotal;
-
-
-            const element = document.createElement('div');
-
-            element.className =
-                'rounded-2xl bg-slate-700 p-4';
-
-
-            element.innerHTML = `
-
-                <div class="flex items-start justify-between">
-
-                    <div class="min-w-0">
-
-                        <h3 class="truncate font-semibold">
-                            ${item.name}
-                        </h3>
-
-                        <p class="mt-1 text-sm text-slate-400">
-                            R$ ${formatPrice(item.price)} cada
-                        </p>
-
-                    </div>
-
-
-                    <button
-                        type="button"
-                        onclick="removeItem(${index})"
-                        class="ml-3 text-slate-400 hover:text-red-400"
-                    >
-                        ✕
-                    </button>
-
-                </div>
-
-
-                <div class="mt-4 flex items-center justify-between">
-
-                    <div class="flex items-center gap-2">
-
-                        <button
-                            type="button"
-                            onclick="decreaseQuantity(${index})"
-                            class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-600 hover:bg-slate-500"
-                        >
-                            −
-                        </button>
-
-
-                        <span class="w-6 text-center">
-                            ${item.quantity}
-                        </span>
-
-
-                        <button
-                            type="button"
-                            onclick="increaseQuantity(${index})"
-                            class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-600 hover:bg-slate-500"
-                        >
-                            +
-                        </button>
-
-                    </div>
-
-
-                    <span class="font-bold">
-                        R$ ${formatPrice(subtotal)}
-                    </span>
-
-                </div>
-
-            `;
-
-
-            cartItems.appendChild(element);
-
-        });
-
-
-        cartTotal.textContent = `R$ ${formatPrice(total)}`;
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Aumentar quantidade
-    |--------------------------------------------------------------------------
-    */
-
-    function increaseQuantity(index)
-    {
-        const item = cart[index];
-
-        if (item.quantity >= item.stock) {
-
-            alert('Quantidade máxima disponível em estoque.');
-
-            return;
-        }
-
-        item.quantity++;
-
-        renderCart();
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Diminuir quantidade
-    |--------------------------------------------------------------------------
-    */
-
-    function decreaseQuantity(index)
-    {
-        const item = cart[index];
-
-        item.quantity--;
-
-        if (item.quantity <= 0) {
-
-            cart.splice(index, 1);
-
-        }
-
-        renderCart();
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Remover produto
-    |--------------------------------------------------------------------------
-    */
-
-    function removeItem(index)
-    {
-        cart.splice(index, 1);
-
-        renderCart();
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Formatação de preço
-    |--------------------------------------------------------------------------
-    */
-
-    function formatPrice(value)
-    {
-        return value.toLocaleString('pt-BR', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        });
-    }
-
-
-    renderCart();
-
-</script>
-
-@endpush

@@ -2,20 +2,24 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Category;
 use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
+use App\Models\Category;
+use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
     /**
      * Listagem de categorias
      */
-    public function index()
+    public function index(Request $request)
     {
-        $categories = Category::all();
+        $categories = Category::withCount('products')->orderBy('name')->get();
+        if ($request->is('api/*')) {
+            return CategoryResource::collection($categories);
+        }
+
         return view('categories.index', compact('categories'));
     }
 
@@ -26,7 +30,11 @@ class CategoryController extends Controller
     {
         $validatedData = $request->validated();
 
-        Category::create($validatedData);
+        $category = Category::create($validatedData);
+
+        if ($request->is('api/*')) {
+            return (new CategoryResource($category))->response()->setStatusCode(201);
+        }
 
         return redirect()->route('categories.index')->with('success', 'Categoria criada com sucesso!');
     }
@@ -36,7 +44,7 @@ class CategoryController extends Controller
      */
     public function show(Category $category)
     {
-        
+
         return new CategoryResource($category);
     }
 
@@ -47,6 +55,7 @@ class CategoryController extends Controller
     {
         $validatedData = $request->validated();
         $category->update($validatedData);
+
         return response()->json($category);
     }
 
@@ -55,7 +64,9 @@ class CategoryController extends Controller
      */
     public function destroy(Category $category)
     {
+        abort_if($category->products()->exists(), 409, 'A categoria tem produtos cadastrados.');
         $category->delete();
+
         return response()->json(null, 204);
     }
 

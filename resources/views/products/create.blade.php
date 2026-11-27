@@ -27,6 +27,13 @@
                     @enderror
                 </div>
                 <div>
+                    <label for="barcode" class="mb-2 block text-sm font-medium text-slate-700">Código de barras</label>
+                    <input id="barcode" name="barcode" value="{{ old('barcode') }}" maxlength="64" autocomplete="off" data-barcode-input placeholder="Leia ou digite o código" class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm">
+                    @error('barcode')
+                        <p role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div>
                     <label for="description" class="mb-2 block text-sm font-medium text-slate-700">
                         Descrição do Produto
                     </label>
@@ -57,7 +64,7 @@
                             placeholder="Preço do Produto"
                             value="{{ old('price') }}"
                             class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100 @error('price') border-red-400 focus:border-red-400 focus:ring-red-100 @enderror"
-                            min="0.01"
+                            min="0"
                             step="0.01"
                             required
                         >
@@ -133,7 +140,7 @@
                             placeholder="Estoque Mínimo do Produto"
                             value="{{ old('minimum_stock') }}"
                             class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100 @error('minimum_stock') border-red-400 focus:border-red-400 focus:ring-red-100 @enderror"
-                            min="1"
+                            min="0"
                             step="1"
                             required
                         >
@@ -154,7 +161,7 @@
                         id="image"
                         type="file"
                         name="image"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp"
                         class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100 @error('image') border-red-400 focus:border-red-400 focus:ring-red-100 @enderror"
                     >
 

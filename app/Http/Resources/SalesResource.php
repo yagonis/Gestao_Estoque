@@ -16,9 +16,8 @@ class SalesResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'product_id' => $this->product_id,
             'user_id' => $this->user_id,
-            'quantity' => $this->quantity,
+            'items' => SalesItemResource::collection($this->whenLoaded('items')),
             'total_price' => $this->total_price,
             'sale_date' => $this->sale_date,
             'status' => $this->status,

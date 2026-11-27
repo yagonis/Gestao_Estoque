@@ -3,22 +3,26 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\User;
 
 class Sales extends Model
 {
+    protected $table = 'sales';
 
-protected $table = 'sales';
-protected $fillable = [
+    protected $fillable = [
         'user_id',
         'total_price',
         'sale_date',
         'status',
     ];
 
+    protected function casts(): array
+    {
+        return ['total_price' => 'decimal:2'];
+    }
+
     public function items()
     {
-        return $this->hasMany(salesItems::class, 'sale_id');
+        return $this->hasMany(SalesItems::class, 'sale_id');
     }
 
     public function user()

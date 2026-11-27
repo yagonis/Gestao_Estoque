@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
-Use App\Models\User;
+use App\Http\Resources\UserResource;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-Use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -13,60 +16,84 @@ class AuthController extends Controller
     {
         return view('auth.login');
     }
-    //Login Blade
+
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required'],
-        ]);
+        $user = $this->authenticate($request);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
-            $request->session()->regenerate();
-
-            return redirect()->route('dashboard');
+        if (! $user) {
+            throw ValidationException::withMessages(['login' => 'Login ou senha incorretos.']);
         }
 
-        return back()
-            ->withErrors([
-                'email' => 'E-mail ou senha incorretos.',
-            ])
-            ->onlyInput('email');
-    }
-    
+        Auth::login($user, $request->boolean('remember'));
+        $request->session()->regenerate();
 
-    //Login API
+        return redirect()->intended(route('dashboard'));
+    }
+
     public function loginApi(Request $request)
     {
-        $credential = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required'],
-        ]);
+        $user = $this->authenticate($request);
 
-        $user = User::where('email', $credential['email'])->first();
-
-        if (!$user || !Hash::check($credential['password'], $user->password)) {
-            return response()->json(['message' => 'Credenciais inválidas'], 401);
+        if (! $user) {
+            return response()->json(['message' => 'Credenciais inválidas.'], 401);
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        if (! $user->hasVerifiedEmail()) {
+            return response()->json(['message' => 'Verifique o e-mail pelo navegador.'], 403);
+        }
 
         return response()->json([
             'message' => 'Login realizado com sucesso',
-            'access_token' => $token,
-            'user' => '$user',
+            'access_token' => $user->createToken('auth_token')->plainTextToken,
+            'user' => new UserResource($user),
         ]);
+    }
+
+    public function me(Request $request)
+    {
+        return new UserResource($request->user());
+    }
+
+    public function logoutApi(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->noContent();
     }
 
     public function logout(Request $request)
     {
-        Auth::logout();
-
+        Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
     }
 
-    
+    private function authenticate(Request $request): ?User
+    {
+        $request->merge(['login' => $request->input('login', $request->input('email'))]);
+        $credentials = $request->validate([
+            'login' => ['required', 'string', 'max:255'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $login = Str::lower(trim($credentials['login']));
+        $query = User::query();
+
+        if (str_contains($login, '@')) {
+            $query->where('role', 'admin')->whereRaw('LOWER(email) = ?', [$login]);
+        } else {
+            $query->where('role', '!=', 'admin')->where('username', $login);
+        }
+
+        $user = $query->first();
+
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+            return null;
+        }
+
+        return $user;
+    }
 }

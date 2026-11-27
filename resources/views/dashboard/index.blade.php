@@ -2,27 +2,23 @@
 
 @section('title', 'Dashboard')
 
-@php
-    $products = \App\Models\Product::all();
-@endphp
-
 @section('content')
     <section class="card-grid">
         <article class="card">
             <span class="card__label"> Produtos Cadastrados </span>
-            <strong class="card__value"> {{ $products->count() }} </strong>
+            <strong class="card__value"> {{ $counts['total_products'] }} </strong>
         </article>
 
         <article class="card">
             <span class="card__label"> Produtos em estoque baixo </span>
             <strong class="card__value"> 
-                {{ $products->filter(fn ($product) => $product->quantity < $product->minimum_stock)->count() }} 
+                {{ $counts['low_stock'] }}
              </strong>
         </article>
 
         <article class="card">
             <span class="card__label"> Produtos fora de estoque </span>
-            <strong class="card__value"> {{ $products->filter(fn ($product) => $product->quantity === 0)->count() }} </strong>
+            <strong class="card__value"> {{ $counts['out_of_stock'] }} </strong>
         </article>
     </section>
 
@@ -77,6 +73,9 @@
                             </div>    
                         <div class="flex justify-end">
                             <p class="font-bold">
+                                @if ($sale->status === 'canceled')
+                                    <span class="text-red-700">Cancelada</span>
+                                @endif
                                 R$ {{ number_format($sale->total_price, 2, ',', '.') }}
                             </p>
                         </div>

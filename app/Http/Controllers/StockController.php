@@ -2,89 +2,51 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Stock;
-use App\Models\Product;
 use App\Http\Requests\StoreStockRequest;
 use App\Http\Resources\StockResource;
+use App\Models\Product;
+use App\Models\Stock;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class StockController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        $stocks = Stock::with('product')->latest()->get();
+        if ($request->is('api/*')) {
+            return StockResource::collection(Stock::latest()->get());
+        }
 
-        $products = Product::orderBy('name')->get();
-        
+        $products = $request->user()->isAdmin() ? Product::orderBy('name')->get() : collect();
+        $stocks = Stock::with(['product', 'user'])->latest()->limit(50)->get();
+
         return view('stock.index', compact('stocks', 'products'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(StoreStockRequest $request)
     {
-       $validatedData = $request->validated();
+        $data = $request->validated();
+        $data['user_id'] = $request->user()->id;
 
-        try {
-            $validatedData['user_id'] = auth()->id();
-            $movement = DB::transaction(function () use ($validatedData) {
-                $product = Product::where('id', $validatedData['product_id'])
-                    ->lockForUpdate()
-                    ->firstOrFail();
+        $movement = DB::transaction(function () use ($data) {
+            $product = Product::lockForUpdate()->findOrFail($data['product_id']);
 
-                if ($validatedData['type'] === 'entry') {
-                    $product->quantity += $validatedData['quantity'];
-                } else {
-                    if ($product->quantity < $validatedData['quantity']) {
-                        abort(response()->json(['message' => 'Insufficient stock for this exit movement.'], 422));
-                    }
-                    $product->quantity -= $validatedData['quantity'];
+            if ($data['type'] === 'entry') {
+                $product->increment('quantity', $data['quantity']);
+            } else {
+                if ($product->quantity < $data['quantity']) {
+                    throw ValidationException::withMessages(['quantity' => 'Estoque insuficiente para esta saída.']);
                 }
 
-                $product->save();
+                $product->decrement('quantity', $data['quantity']);
+            }
 
-                return Stock::create($validatedData);
-            });
+            return Stock::create($data);
+        });
 
-            return redirect()->route('stock.index')->with('success', 'Movimento de estoque registrado com sucesso!');
-            
-        } catch (\Throwable $e) {
-            Log::error('Error creating stock movement', [
-                'error' => $e->getMessage(),
-                'payload' => $validatedData
-            ]);
-
-            return response()->json(['message' => 'Internal server error.'], 500);
-        }
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Stock $stock)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        return $request->is('api/*')
+            ? (new StockResource($movement))->response()->setStatusCode(201)
+            : redirect()->route('stock.index')->with('success', 'Movimento de estoque registrado com sucesso!');
     }
 }

@@ -8,10 +8,16 @@
             <div class="">
                 <p> Cadastro de novos produtos no sistema</p>
             </div>
-            <a class="button" href="{{ Route::has('products.edit') ? route('products.create') : '#' }}"> Novo Produto </a>
+            @if (auth()->user()->isAdmin())
+                <a class="button" href="{{ route('products.create') }}">Novo produto</a>
+            @endif
         </div>
+        @if (session('success'))
+            <p role="status" class="text-green-700">{{ session('success') }}</p>
+        @endif
     </section>
 
+   @if (auth()->user()->isAdmin())
    {{-- Modal de edição --}}
 
 <div
@@ -97,7 +103,6 @@
                 name="description"
                 id="editDescription"
                 rows="4"
-                required
                 class="w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-pink-400 focus:ring-4 focus:ring-pink-100"
                 placeholder="Descrição do produto"
             ></textarea>
@@ -131,6 +136,11 @@
             </div>
         </div>
 
+
+        <div>
+            <label for="editBarcode" class="mb-2 block text-sm font-medium text-slate-700">Código de barras</label>
+            <input id="editBarcode" name="barcode" maxlength="64" autocomplete="off" data-barcode-input class="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm">
+        </div>
 
         {{-- Imagem --}}
         <div>
@@ -184,6 +194,8 @@
         </div>
 
 
+        <p data-form-error role="alert" class="hidden text-sm text-red-700"></p>
+
         {{-- Ações --}}
         <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
 
@@ -211,6 +223,8 @@
 
 </div>
 
+@endif
+
 {{-- Cards dos produtos --}}
 
 <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-6">
@@ -219,20 +233,24 @@
 
     <div class="group relative">
 
+        @if (auth()->user()->isAdmin())
         {{-- Botão de editar --}}
         <button
             type="button"
             class="edit-product absolute right-3 top-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/70 bg-white/90 text-slate-500 shadow-md backdrop-blur-sm transition hover:scale-105 hover:bg-pink-500 hover:text-white"
-            data-id="{{ $product->id }}"
+            data-action="{{ route('products.update', $product) }}"
+            data-barcode="{{ $product->barcode }}"
             data-name="{{ $product->name }}"
             data-description="{{ $product->description }}"
             data-price="{{ $product->price }}"
-            data-image="{{ $product->image }}"
+            data-image="{{ $product->imageUrl() }}"
             title="Editar produto"
         >
             ✎
         </button>
 
+
+        @endif
 
         {{-- Card --}}
         <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-pink-100/60">
@@ -243,7 +261,7 @@
                 @if ($product->image)
 
                     <img
-                        src="{{ asset('storage/' . $product->image) }}"
+                        src="{{ $product->imageUrl() }}"
                         alt="{{ $product->name }}"
                         class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     >
@@ -274,6 +292,10 @@
                     {{ $product->category->name }}
                 </p>
 
+
+                @if ($product->barcode)
+                    <p class="mt-1 text-sm text-slate-500">Código de barras {{ $product->barcode }}</p>
+                @endif
 
                 {{-- Estoque --}}
                 <div class="mt-5 flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">

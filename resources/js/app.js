@@ -1,146 +1,122 @@
+import { createIcons, ShoppingCart, House, ShoppingBag, Tags, Package, Users, Menu } from 'lucide';
+import { setupSales } from './sales.js';
+
 const sidebar = document.getElementById('sidebar');
 const sidebarToggle = document.getElementById('sidebarToggle');
 
-if (sidebar && sidebarToggle) {
-    sidebarToggle.addEventListener('click', () => {
-        sidebar.classList.toggle('sidebar--collapsed');
+sidebarToggle?.addEventListener('click', () => sidebar?.classList.toggle('sidebar--collapsed'));
+
+if (window.matchMedia('(max-width: 800px)').matches) {
+    sidebar?.classList.add('sidebar--collapsed');
+}
+
+function setUserFields(form, isAdmin) {
+    form.querySelectorAll('[data-user-field]').forEach(group => {
+        const active = group.dataset.userField === (isAdmin ? 'email' : 'username');
+        const input = group.querySelector('input');
+        group.hidden = !active;
+        input.disabled = !active;
+        input.required = active;
     });
 }
 
-if (sidebar && window.matchMedia('(max-width: 800px)').matches) {
-    sidebar.classList.add('sidebar--collapsed');
+const createUser = document.getElementById('createUserForm');
+
+if (createUser) {
+    const role = createUser.elements.role;
+    const updateFields = () => setUserFields(createUser, role.value === 'admin');
+    role.addEventListener('change', updateFields);
+    updateFields();
 }
-// ---- Edição de produto ----
-const editModal = document.getElementById('editProductModal');
-const editForm = document.getElementById('editProductForm');
-const closeEditModal = document.getElementById('closeEditModal');
-const cancelEdit = document.getElementById('cancelEdit');
-const editButtons = document.querySelectorAll('.edit-product');
 
-if (editModal && editForm && editButtons.length) {
+function setupEditModal(modalId, formId, triggerSelector, closeIds, fill) {
+    const modal = document.getElementById(modalId);
+    const form = document.getElementById(formId);
 
-    editButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const id = btn.dataset.id;
+    if (!modal || !form) return;
 
-            // preenche os campos com os dados do produto clicado
-            document.getElementById('editName').value = btn.dataset.name;
-            document.getElementById('editDescription').value = btn.dataset.description;
-            document.getElementById('editPrice').value = btn.dataset.price;
+    const error = form.querySelector('[data-form-error]');
+    const submit = form.querySelector('button[type="submit"]');
+    const close = () => {
+        if (submit.disabled) return;
 
-            // define para onde o form deve enviar (precisa da rota com o id)
-            editForm.dataset.productId = id;
-
-            editModal.classList.remove('hidden');
-            editModal.classList.add('flex');
-        });
-    });
-
-    const hideModal = () => {
-        editModal.classList.add('hidden');
-        editModal.classList.remove('flex');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
     };
 
-    if (closeEditModal) closeEditModal.addEventListener('click', hideModal);
-    if (cancelEdit) cancelEdit.addEventListener('click', hideModal);
+    closeIds.forEach(id => document.getElementById(id)?.addEventListener('click', close));
 
-    editForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        const id = editForm.dataset.productId;
-        const formData = new FormData(editForm);
-        formData.append('_method', 'PUT'); // necessário para upload + PUT no Laravel
-
-        const response = await fetch(`/products/${id}`, {
-            method: 'POST', // POST + _method=PUT (spoofing), obrigatório quando há arquivo
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value,
-                'Accept': 'application/json',
-            },
-            body: formData,
+    document.querySelectorAll(triggerSelector).forEach(button => {
+        button.addEventListener('click', () => {
+            form.reset();
+            error.classList.add('hidden');
+            form.action = button.dataset.action;
+            fill(form, button.dataset);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            form.elements.name.focus();
         });
+    });
 
-        if (response.ok) {
-            location.reload(); // ou atualize o card na tela sem reload
-        } else {
-            const err = await response.json();
-            console.error(err);
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        submit.disabled = true;
+        error.classList.add('hidden');
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json' },
+                body: new FormData(form),
+            });
+
+            if (response.ok) {
+                window.location.reload();
+                return;
+            }
+
+            const data = await response.json();
+            error.textContent = Object.values(data.errors ?? {}).flat().join(' ') || data.message || 'Falha ao salvar.';
+        } catch {
+            error.textContent = 'Não foi possível salvar. Confira se o sistema ainda está aberto.';
+        } finally {
+            submit.disabled = false;
         }
+
+        error.classList.remove('hidden');
     });
 }
 
-// -- Edição de usuário --
-const editUserModal = document.getElementById('editUserModal');
-const editUserForm = document.getElementById('editUserForm');
-const closeEditUserModal = document.getElementById('closeEditUserModal');
-const cancelEditUser = document.getElementById('cancelEditUser');
-const editUserButtons = document.querySelectorAll('.edit-user');
+setupEditModal('editProductModal', 'editProductForm', '.edit-product', ['closeEditModal', 'cancelEdit'], (form, data) => {
+    form.elements.name.value = data.name;
+    form.elements.description.value = data.description;
+    form.elements.price.value = data.price;
+    form.elements.barcode.value = data.barcode;
 
-if (editUserModal && editUserForm && editUserButtons.length) {
-    editUserButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const id = btn.dataset.id;
+    const preview = document.getElementById('editImagePreview');
+    preview.textContent = 'Sem imagem';
 
-            if (!id) return;
-
-            const nameInput = document.getElementById('editName');
-            const emailInput = document.getElementById('editEmail');
-
-            if (nameInput) nameInput.value = btn.dataset.name ?? '';
-            if (emailInput) emailInput.value = btn.dataset.email ?? '';
-
-            editUserForm.dataset.userId = id;
-            editUserModal.classList.remove('hidden');
-            editUserModal.classList.add('flex');
-        });
-    });
-
-    const hideUserModal = () => {
-        editUserModal.classList.add('hidden');
-        editUserModal.classList.remove('flex');
-    };
-
-    if (closeEditUserModal) closeEditUserModal.addEventListener('click', hideUserModal);
-    if (cancelEditUser) cancelEditUser.addEventListener('click', hideUserModal);
-
-    editUserForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        const id = editUserForm.dataset.userId;
-        const formData = new FormData(editUserForm);
-        formData.append('_method', 'POST');
-
-        const csrfToken = document.querySelector('input[name="_token"]');
-
-        const response = await fetch(`/users/${id}`, {
-            method: 'PUT',
-            headers: {
-                'X-CSRF-TOKEN': csrfToken ? csrfToken.value : '',
-                'Accept': 'application/json',
-            },
-            body: formData,
-        });
-
-        if (response.ok) {
-            location.reload();
-        } else {
-            const err = await response.json().catch(() => ({ status: response.status}));
-            console.error(err);
-        }
-    });
-}
-
-// -- Ícones -- //
-import { createIcons, ShoppingCart, House, ShoppingBag, Tags, Package, Users, Menu } from 'lucide';
-
-createIcons({ 
-    icons: {
-        ShoppingCart,
-        House,
-        ShoppingBag,
-        Tags,
-        Package,
-        Users,
-        Menu
+    if (data.image) {
+        const image = document.createElement('img');
+        image.src = data.image;
+        image.alt = 'Imagem atual';
+        image.className = 'h-full w-full object-cover';
+        preview.replaceChildren(image);
     }
 });
+
+setupEditModal('editUserModal', 'editUserForm', '.edit-user', ['closeEditUserModal', 'cancelEditUser'], (form, data) => {
+    form.elements.name.value = data.name;
+    form.elements.email.value = data.email;
+    form.elements.username.value = data.username;
+    setUserFields(form, data.admin === 'true');
+});
+
+document.querySelectorAll('[data-barcode-input]').forEach(input => {
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') event.preventDefault();
+    });
+});
+
+setupSales();
+createIcons({ icons: { ShoppingCart, House, ShoppingBag, Tags, Package, Users, Menu } });

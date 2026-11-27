@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="panel">
-        <form method="POST" action="{{ route('categories.store') }}" class="space-y"
+        <form method="POST" action="{{ route('categories.store') }}" class="space-y-5">
             @csrf
 
             <div>
@@ -22,15 +22,13 @@
                     <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
                 @enderror
             </div>
-             
-                <br>
 
             <div>
-                    <button type="submit" class="w-full rounded-2xl bg-pink-400 px-4 py-3 text-sm font-medium text-white transition hover:bg-pink-500 focus:outline-none focus:ring-4 focus:ring-pink-100">
-                        Cadastrar Categoria
-                    </button>
+                <button type="submit" class="w-full rounded-2xl bg-pink-400 px-4 py-3 text-sm font-medium text-white transition hover:bg-pink-500 focus:outline-none focus:ring-4 focus:ring-pink-100">
+                    Cadastrar Categoria
+                </button>
             </div>
+        </form>
     </div>
-
 @endsection
 

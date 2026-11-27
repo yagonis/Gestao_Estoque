@@ -2,71 +2,114 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\User;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
-use Illuminate\Support\Facades\Hash;
+use App\Models\Sales;
+use App\Models\Stock;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::all();
-        return view('users.index', compact('users'));
+        $users = User::orderBy('name')->get();
 
+        return $request->is('api/*')
+            ? UserResource::collection($users)
+            : view('users.index', compact('users'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(StoreUserRequest $request)
     {
-        $validatedData = $request->validated();
+        $user = User::create($request->validated());
 
-        $validatedData['password'] = Hash::make($validatedData['password']);
-        
-        User::create($validatedData);
-
-        return redirect()
-        ->route('users.index')
-        ->with('success', 'Usuário criado com sucesso!');
+        return $request->is('api/*')
+            ? (new UserResource($user))->response()->setStatusCode(201)
+            : redirect()->route('users.index')->with('success', 'Usuário criado com sucesso!');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(User $user)
+    public function update(UpdateUserRequest $request, User $user)
     {
+        $data = $request->validated();
+
+        if (empty($data['password'])) {
+            unset($data['password']);
+        }
+
+        $this->saveChanges($user, $data);
+
         return new UserResource($user);
     }
 
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateUserRequest $request, User $user)
+    public function updateUnverifiedEmail(Request $request)
     {
-        $validatedData = $request->validated();
-        $user->update($validatedData);
-        return response()->json($user);
+        $user = $request->user();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        if (is_string($request->input('replacement_email'))) {
+            $request->merge(['replacement_email' => Str::lower($request->input('replacement_email'))]);
+        }
+
+        $data = $request->validate([
+            'replacement_email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
+            'current_password' => ['required', 'current_password:web'],
+        ]);
+
+        $this->saveChanges($user, ['email' => $data['replacement_email']]);
+
+        return redirect()->route('verification.notice')->with('success', 'E-mail atualizado. Envie um novo link de verificação.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(User $user)
     {
-        $user->delete();
-        return response()->json(['message' => 'Usuário removido com sucesso!']);
+        abort_if($user->isAdmin(), 409, 'A conta de administrador precisa ser preservada.');
+        abort_if(
+            Sales::where('user_id', $user->id)->exists() || Stock::where('user_id', $user->id)->exists(),
+            409,
+            'O usuário tem vendas ou movimentos registrados.',
+        );
+
+        DB::transaction(function () use ($user) {
+            $user->tokens()->delete();
+            $user->delete();
+        });
+
+        return response()->noContent();
     }
 
     public function create()
     {
         return view('users.create');
+    }
+
+    private function saveChanges(User $user, array $data): void
+    {
+        DB::transaction(function () use ($user, $data) {
+            $user->fill($data);
+            $emailChanged = $user->isDirty('email');
+
+            if ($emailChanged) {
+                $user->email_verified_at = null;
+            }
+
+            if ($emailChanged || $user->isDirty('password')) {
+                $user->setRememberToken(Str::random(60));
+                $user->tokens()->delete();
+                if (config('session.driver') === 'database') {
+                    DB::connection(config('session.connection'))
+                        ->table(config('session.table'))
+                        ->where('user_id', $user->id)->delete();
+                }
+            }
+
+            $user->save();
+        });
     }
 }

@@ -1,58 +1,24 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Gestão de Estoque
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Usar em um computador da loja
 
-## About Laravel
+1. Extraia o pacote inteiro para uma pasta do usuário com permissão de escrita. No Linux, execute `./GestaoEstoque`. No Windows, dê dois cliques em `GestaoEstoque.exe`.
+2. Na primeira abertura, cadastre o nome, o e-mail e a senha do administrador no terminal. O sistema abre no navegador em `http://127.0.0.1:8765`. Mantenha o terminal aberto enquanto usa o programa.
+3. Configure o envio de e-mail no arquivo `dados/.env`, criado na primeira abertura. Use `MAIL_MAILER=smtp` e informe `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` e `MAIL_FROM_ADDRESS` conforme o seu provedor. Use aspas duplas para valores com espaços ou `#`. Feche e reabra o programa após salvar.
+4. Entre pelo e-mail do administrador, envie a verificação e abra o link no mesmo computador e navegador. Em **Usuários**, crie as contas de funcionários com nome de usuário e senha. A internet é necessária para o envio do e-mail por um SMTP externo. Após a confirmação, login, estoque e vendas operam localmente.
+5. Configure o leitor USB em modo teclado (HID) com sufixo **Enter**. Em **Produtos**, selecione o campo **Código de barras** e leia a etiqueta. Em **Carrinho**, leia no campo de código para adicionar uma unidade. Também é possível digitar o código. O sistema preserva os zeros à esquerda.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+A pasta `dados` contém `estoque.sqlite`, as imagens em `storage/app/public` e a configuração em `.env`. Faça uma cópia da pasta com o programa fechado. Para atualizar, extraia a versão nova em uma pasta separada e coloque nela uma cópia da pasta `dados` antes de abrir o programa. O sistema aplica as migrações na abertura.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Para importar um projeto que já usa SQLite, feche o sistema antigo e copie o banco como `dados/estoque.sqlite` e as imagens para `dados/storage/app/public` antes da primeira abertura. Os funcionários existentes recebem nomes de usuário derivados do trecho do e-mail antes de `@` e mantêm suas senhas. O administrador consegue consultar os nomes em **Usuários**. Verificações anteriores de e-mail do administrador são preservadas. Se o banco importado usar um e-mail de demonstração, entre com as credenciais existentes e use **Corrigir e-mail** na tela de verificação para informar um endereço real.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Gerar os pacotes
 
-## Learning Laravel
+Em uma máquina de build, use PHP 8.4 ou superior, Composer e Node.js compatível com o Vite do projeto. Rode `npm ci` se as dependências JS ainda não estiverem instaladas.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Linux** Execute `./desktop/build-linux.sh`. O pacote sai em `dist/GestaoEstoque-Linux.tar.gz`. O computador da loja precisa de PHP 8.4+ com PDO SQLite, MBString, OpenSSL e Fileinfo. O pacote já leva as dependências Laravel e os arquivos compilados.
+- **Windows x64** Em Windows PowerShell 5.1, execute `powershell -File .\desktop\build-windows.ps1 -PhpZip C:\Downloads\php-8.4-x64-nts.zip` com o ZIP NTS x64 obtido na [página oficial do PHP para Windows](https://windows.php.net/download/). O resultado é `dist/GestaoEstoque-Windows-x64.zip`, com o executável, o PHP e a aplicação. O computador da loja precisa do [Visual C++ Redistributable x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) usado pelo PHP.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Desenvolvimento
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Execute `composer install`, copie `.env.example` para `.env`, gere a chave com `php artisan key:generate` e execute `php artisan migrate`. Após criar o banco, rode `php artisan estoque:admin` para criar o primeiro administrador. Com o mailer `log` no ambiente de desenvolvimento, o link aparece no log Laravel. Use `composer dev` para iniciar o projeto e `php artisan test` para rodar os testes.

@@ -1,44 +1,33 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\Models\Product;
-use App\Models\Stock;
-use App\Models\Sales;
 
-use Illuminate\Http\Request;
+use App\Models\Product;
+use App\Models\Sales;
+use App\Models\Stock;
 
 class DashboardController extends Controller
 {
     public function summary()
     {
-        $totalProducts = Product::count();
-
-        $outOfStock = Product::where('quantity', 0)->count();
-
-        $LowStock = Product::whereColumn(
-            'quantity', '<=', 'minimum_stock'
-        ) ->count();
-
-        return response()->json([
-            'total_products' => $totalProducts,
-            'out_of_stock' => $outOfStock,
-            'low_stock' => $LowStock
-        ]);
+        return response()->json($this->counts());
     }
 
     public function index()
     {
-    
-    $sales = Sales::with('user')->latest()->get();
+        $sales = Sales::with('user')->latest()->limit(50)->get();
+        $stocks = Stock::with(['user', 'product'])->latest()->limit(50)->get();
+        $counts = $this->counts();
 
-    $stocks = Stock::with(['user', 'product'])->latest()->get();
-    
-    return view('dashboard.index', compact('sales', 'stocks'));
+        return view('dashboard.index', compact('sales', 'stocks', 'counts'));
     }
-    
-    public function getProducts()
+
+    private function counts(): array
     {
-        $products = Product::all();
-        return view('dashboard.index', compact('products'));
+        return [
+            'total_products' => Product::count(),
+            'out_of_stock' => Product::where('quantity', 0)->count(),
+            'low_stock' => Product::whereColumn('quantity', '<=', 'minimum_stock')->count(),
+        ];
     }
 }

@@ -8,6 +8,7 @@
         </div>
             <br>
 
+        @if (auth()->user()->isAdmin())
         <form method="POST" action="{{ route('stock.store') }}">
             @csrf
         <div id="MovementForm">
@@ -16,7 +17,7 @@
                     <option value="">Selecione um produto</option>
 
                     @foreach ($products as $product)
-                        <option value="{{ $product->id }}">{{ $product->name }}</option>
+                        <option value="{{ $product->id }}" @selected(old('product_id') == $product->id)>{{ $product->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -27,14 +28,14 @@
                     type="radio"
                     name="type"
                     value="entry"
-                    checked
+                    @checked(old('type', 'entry') === 'entry')
                 > Entrada
                 </label>
                 <label>
                     <input
                     type="radio"
                     name="type"
-                    value="exit"
+                    value="exit" @checked(old('type') === 'exit')
                 > Saída
                 </label>
             </div>
@@ -43,7 +44,7 @@
                 <label for="quantity">Quantidade:</label>
                 <input
                     type="number"
-                    name="quantity"
+                    name="quantity" id="quantity" value="{{ old('quantity') }}"
                     placeholder="Ex: 15"
                     required
                     min="1"
@@ -57,6 +58,7 @@
             </div>
         </div>
     </form>
+    @endif
 
     @if ($errors->any())
         <div class="alert alert-danger">
@@ -72,5 +74,18 @@
             {{ session('success') }}
         </div>
     @endif
+    <h2 class="mt-6 font-bold">Movimentos recentes</h2>
+    <ul class="mt-3 space-y-2">
+        @forelse ($stocks as $movement)
+            <li>
+                <strong>{{ $movement->product->name }}</strong>
+                · {{ $movement->type === 'entry' ? 'Entrada' : 'Saída' }} de {{ $movement->quantity }}
+                · {{ $movement->user->name }}
+                · {{ $movement->created_at->format('d/m/Y H:i') }}
+            </li>
+        @empty
+            <li>Nenhum movimento registrado.</li>
+        @endforelse
+    </ul>
     </section>
 @endsection

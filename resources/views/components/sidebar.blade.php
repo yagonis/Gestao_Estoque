@@ -29,6 +29,7 @@
 
         @foreach ($links as $link)
 
+            @continue($link['route'] === 'users.index' && !auth()->user()->isAdmin())
             @php($isActive = request()->routeIs($link['route']))
 
             <a
