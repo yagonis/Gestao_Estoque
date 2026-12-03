@@ -1,14 +1,36 @@
-import { createIcons, ShoppingCart, House, ShoppingBag, Tags, Package, Users, Menu } from 'lucide';
+import { createIcons, ShoppingCart, House, ShoppingBag, Tags, Package, Users, Menu, Search, Plus, Minus, Check, X, PackagePlus, PackageSearch, PackageCheck, CalendarDays, Wallet, TriangleAlert, ChartNoAxesColumnIncreasing } from 'lucide';
 import { setupSales } from './sales.js';
+import { setupInventory, setupCategories } from './inventory.js';
 
 const sidebar = document.getElementById('sidebar');
 const sidebarToggle = document.getElementById('sidebarToggle');
 
-sidebarToggle?.addEventListener('click', () => sidebar?.classList.toggle('sidebar--collapsed'));
+function updateSidebarState() {
+    sidebarToggle?.setAttribute('aria-expanded', String(!sidebar?.classList.contains('sidebar--collapsed')));
+}
+
+sidebarToggle?.addEventListener('click', () => {
+    sidebar?.classList.toggle('sidebar--collapsed');
+    updateSidebarState();
+});
 
 if (window.matchMedia('(max-width: 800px)').matches) {
     sidebar?.classList.add('sidebar--collapsed');
 }
+updateSidebarState();
+
+document.addEventListener('click', event => {
+    if (window.matchMedia('(max-width: 600px)').matches && !sidebar?.contains(event.target) && !sidebarToggle?.contains(event.target)) {
+        sidebar?.classList.add('sidebar--collapsed');
+        updateSidebarState();
+    }
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && window.matchMedia('(max-width: 600px)').matches) {
+        sidebar?.classList.add('sidebar--collapsed');
+        updateSidebarState();
+    }
+});
 
 function setUserFields(form, isAdmin) {
     form.querySelectorAll('[data-user-field]').forEach(group => {
@@ -119,4 +141,6 @@ document.querySelectorAll('[data-barcode-input]').forEach(input => {
 });
 
 setupSales();
-createIcons({ icons: { ShoppingCart, House, ShoppingBag, Tags, Package, Users, Menu } });
+setupInventory();
+setupCategories();
+createIcons({ icons: { ShoppingCart, House, ShoppingBag, Tags, Package, Users, Menu, Search, Plus, Minus, Check, X, PackagePlus, PackageSearch, PackageCheck, CalendarDays, Wallet, TriangleAlert, ChartNoAxesColumnIncreasing } });

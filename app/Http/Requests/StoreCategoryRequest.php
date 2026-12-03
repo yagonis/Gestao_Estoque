@@ -26,4 +26,13 @@ class StoreCategoryRequest extends FormRequest
             'name' => 'required|string|max:255',
       ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'name.required' => 'Informe o nome da categoria.',
+            'name.string' => 'Informe um nome válido para a categoria.',
+            'name.max' => 'O nome da categoria deve ter no máximo 255 caracteres.',
+        ];
+    }
 }

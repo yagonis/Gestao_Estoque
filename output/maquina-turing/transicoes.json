@@ -1,0 +1,135 @@
+[
+  {
+    "estado": "q0",
+    "le": "a",
+    "proximo": "q1",
+    "escreve": "U",
+    "move": "D"
+  },
+  {
+    "estado": "q1",
+    "le": "a",
+    "proximo": "q1",
+    "escreve": "a",
+    "move": "D"
+  },
+  {
+    "estado": "q3",
+    "le": "a",
+    "proximo": "q3",
+    "escreve": "a",
+    "move": "E"
+  },
+  {
+    "estado": "q1",
+    "le": "b",
+    "proximo": "q1",
+    "escreve": "b",
+    "move": "D"
+  },
+  {
+    "estado": "q3",
+    "le": "b",
+    "proximo": "q3",
+    "escreve": "b",
+    "move": "E"
+  },
+  {
+    "estado": "q1",
+    "le": "U",
+    "proximo": "q2",
+    "escreve": "U",
+    "move": "E"
+  },
+  {
+    "estado": "q2",
+    "le": "b",
+    "proximo": "q3",
+    "escreve": "U",
+    "move": "E"
+  },
+  {
+    "estado": "q3",
+    "le": "U",
+    "proximo": "q4",
+    "escreve": "U",
+    "move": "D"
+  },
+  {
+    "estado": "q4",
+    "le": "U",
+    "proximo": "qf",
+    "escreve": "U",
+    "move": "D"
+  },
+  {
+    "estado": "q4",
+    "le": "a",
+    "proximo": "q5a",
+    "escreve": "U",
+    "move": "D"
+  },
+  {
+    "estado": "q5a",
+    "le": "a",
+    "proximo": "q5a",
+    "escreve": "a",
+    "move": "D"
+  },
+  {
+    "estado": "q5a",
+    "le": "b",
+    "proximo": "q5a",
+    "escreve": "b",
+    "move": "D"
+  },
+  {
+    "estado": "q5a",
+    "le": "U",
+    "proximo": "q6a",
+    "escreve": "U",
+    "move": "E"
+  },
+  {
+    "estado": "q6a",
+    "le": "a",
+    "proximo": "q3",
+    "escreve": "U",
+    "move": "E"
+  },
+  {
+    "estado": "q4",
+    "le": "b",
+    "proximo": "q5b",
+    "escreve": "U",
+    "move": "D"
+  },
+  {
+    "estado": "q5b",
+    "le": "a",
+    "proximo": "q5b",
+    "escreve": "a",
+    "move": "D"
+  },
+  {
+    "estado": "q5b",
+    "le": "b",
+    "proximo": "q5b",
+    "escreve": "b",
+    "move": "D"
+  },
+  {
+    "estado": "q5b",
+    "le": "U",
+    "proximo": "q6b",
+    "escreve": "U",
+    "move": "E"
+  },
+  {
+    "estado": "q6b",
+    "le": "b",
+    "proximo": "q3",
+    "escreve": "U",
+    "move": "E"
+  }
+]

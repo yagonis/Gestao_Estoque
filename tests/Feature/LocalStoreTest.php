@@ -15,6 +15,7 @@ uses(RefreshDatabase::class);
 test('admin verifies their email before creating employees who sign in with a username', function () {
     $this->withoutVite();
     Notification::fake();
+    config(['mail.default' => 'smtp', 'mail.from.address' => 'sistema@example.com']);
     $admin = User::factory()->unverified()->create(['role' => 'admin', 'email' => 'loja@example.com']);
 
     $this->post('/login', ['login' => 'LOJA@example.com', 'password' => 'password'])->assertRedirect('/');
@@ -31,7 +32,8 @@ test('admin verifies their email before creating employees who sign in with a us
     $admin->refresh();
     expect($admin->email)->toBe('novo@example.com');
 
-    $this->post(route('verification.send'))->assertRedirect();
+    $this->post(route('verification.send'))->assertRedirect()->assertSessionHasNoErrors()
+        ->assertSessionHas('success', 'Link de verificação enviado.');
     Notification::assertSentTo($admin, VerifyEmail::class);
 
     $this->get(route('verification.verify', ['id' => $admin->id, 'hash' => sha1($admin->email)]))->assertForbidden();
@@ -57,6 +59,34 @@ test('admin verifies their email before creating employees who sign in with a us
     $this->get('/stock')->assertOk()->assertDontSee('Registrar');
     $this->get('/users')->assertForbidden();
     $this->get('/products/create')->assertForbidden();
+});
+
+test('admin email verification does not report delivery with a non-delivering mailer', function (string $environment, string $mailer) {
+    Notification::fake();
+    $this->app->instance('env', $environment);
+    config(['mail.default' => $mailer, 'mail.from.address' => 'sistema@example.com']);
+    $admin = User::factory()->unverified()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)->from(route('verification.notice'))
+        ->withSession(['_token' => 'verification-test-token'])
+        ->post(route('verification.send'), ['_token' => 'verification-test-token'])
+        ->assertRedirect(route('verification.notice'))
+        ->assertSessionHasErrors(['email' => 'Nenhum e-mail foi enviado. Configure o envio SMTP no arquivo .env da instalação e reinicie o aplicativo.'])
+        ->assertSessionMissing('success');
+
+    Notification::assertNothingSent();
+    expect($admin->fresh()->hasVerifiedEmail())->toBeFalse();
+})->with(['local', 'production'])->with(['log', 'array']);
+
+test('admin email verification requires a sender address', function () {
+    Notification::fake();
+    config(['mail.default' => 'smtp', 'mail.from.address' => '']);
+    $admin = User::factory()->unverified()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)->post(route('verification.send'))
+        ->assertSessionHasErrors('email')->assertSessionMissing('success');
+
+    Notification::assertNothingSent();
 });
 
 test('API login returns the signed-in employee and logout revokes the token', function () {

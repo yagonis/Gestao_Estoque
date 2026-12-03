@@ -3,7 +3,8 @@
 <header class="page-header">
     <div class="page-header__left">
             <button id="sidebarToggle"
-                id="sidebarToggle"
+                aria-label="Alternar menu lateral"
+                aria-controls="sidebar"
                 type="button"
                 class="menu-toggle"
             >

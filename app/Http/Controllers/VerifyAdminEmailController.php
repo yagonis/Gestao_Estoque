@@ -29,9 +29,9 @@ class VerifyAdminEmailController extends Controller
             return redirect()->route('dashboard');
         }
 
-        if (app()->isProduction() && (in_array(config('mail.default'), ['log', 'array'], true) || blank(config('mail.from.address')))) {
+        if (in_array(config('mail.default'), ['log', 'array'], true) || blank(config('mail.from.address'))) {
             throw ValidationException::withMessages([
-                'email' => 'Configure o envio SMTP no arquivo .env da instalação e reinicie o aplicativo.',
+                'email' => 'Nenhum e-mail foi enviado. Configure o envio SMTP no arquivo .env da instalação e reinicie o aplicativo.',
             ]);
         }
 

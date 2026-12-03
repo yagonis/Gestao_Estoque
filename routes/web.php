@@ -40,6 +40,7 @@ Route::middleware(['auth', 'verified', 'nocache'])->group(function () {
         ->where('filename', '[A-Za-z0-9_.-]+')->name('products.image');
 
     Route::middleware('admin')->group(function () {
+        Route::get('/stock/products', [StockController::class, 'searchProducts'])->name('stock.products');
         Route::resource('products', ProductController::class)->only(['create', 'store', 'update']);
         Route::resource('categories', CategoryController::class)->only(['create', 'store']);
         Route::post('/stock', [StockController::class, 'store'])->name('stock.store');
